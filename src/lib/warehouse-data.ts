@@ -13,6 +13,8 @@ import type {
   Activity,
   FormStatus,
   Material,
+  MemberInvite,
+  MemberProfile,
   ProjectMaterial,
   RequestForm,
   StockDirection,
@@ -31,6 +33,8 @@ export interface WarehouseData {
   stockLedger: StockLedgerEntry[];
   suppliers: Supplier[];
   warehouses: Warehouse[];
+  members: MemberProfile[];
+  invites: MemberInvite[];
 }
 
 export interface WarehouseDataState extends WarehouseData {
@@ -112,9 +116,26 @@ type SupplierRow = {
 };
 
 type WarehouseRow = {
+  id: string;
   code: string;
   name: string;
   manager_code: string | null;
+};
+
+type ProfileRow = {
+  id: string;
+  email: string | null;
+  display_name: string;
+  role: MemberProfile["role"];
+  created_at: string;
+};
+
+type InviteRow = {
+  id: string;
+  email: string;
+  role: MemberInvite["role"];
+  status: MemberInvite["status"];
+  created_at: string;
 };
 
 export const demoWarehouseData: WarehouseDataState = {
@@ -126,6 +147,8 @@ export const demoWarehouseData: WarehouseDataState = {
   stockLedger,
   suppliers,
   warehouses,
+  members: [],
+  invites: [],
   source: "demo"
 };
 
@@ -137,7 +160,9 @@ export async function loadWarehouseData(client: SupabaseClient): Promise<Warehou
     stockFormsResult,
     ledgerResult,
     suppliersResult,
-    warehousesResult
+    warehousesResult,
+    profilesResult,
+    invitesResult
   ] = await Promise.all([
     client
       .from("materials")
@@ -164,7 +189,9 @@ export async function loadWarehouseData(client: SupabaseClient): Promise<Warehou
       .order("happened_at", { ascending: false })
       .limit(200),
     client.from("suppliers").select("code, supplier_group, name, label").order("code", { ascending: true }).limit(1000),
-    client.from("warehouses").select("code, name, manager_code").order("code", { ascending: true }).limit(100)
+    client.from("warehouses").select("id, code, name, manager_code").order("code", { ascending: true }).limit(100),
+    client.from("profiles").select("id, email, display_name, role, created_at").order("created_at", { ascending: false }).limit(200),
+    client.from("member_invites").select("id, email, role, status, created_at").order("created_at", { ascending: false }).limit(200)
   ]);
 
   const firstError = [
@@ -174,7 +201,9 @@ export async function loadWarehouseData(client: SupabaseClient): Promise<Warehou
     stockFormsResult.error,
     ledgerResult.error,
     suppliersResult.error,
-    warehousesResult.error
+    warehousesResult.error,
+    profilesResult.error,
+    invitesResult.error
   ].find(Boolean);
 
   if (firstError) {
@@ -265,9 +294,26 @@ export async function loadWarehouseData(client: SupabaseClient): Promise<Warehou
   }));
 
   const liveWarehouses = ((warehousesResult.data ?? []) as WarehouseRow[]).map<Warehouse>((warehouse) => ({
+    id: warehouse.id,
     code: warehouse.code,
     name: warehouse.name,
     managerCode: warehouse.manager_code ?? "-"
+  }));
+
+  const liveMembers = ((profilesResult.data ?? []) as ProfileRow[]).map<MemberProfile>((profile) => ({
+    id: profile.id,
+    email: profile.email ?? undefined,
+    displayName: profile.display_name,
+    role: profile.role,
+    createdAt: profile.created_at.slice(0, 10)
+  }));
+
+  const liveInvites = ((invitesResult.data ?? []) as InviteRow[]).map<MemberInvite>((invite) => ({
+    id: invite.id,
+    email: invite.email,
+    role: invite.role,
+    status: invite.status,
+    createdAt: invite.created_at.slice(0, 10)
   }));
 
   return {
@@ -287,6 +333,8 @@ export async function loadWarehouseData(client: SupabaseClient): Promise<Warehou
     stockLedger: liveLedger,
     suppliers: liveSuppliers,
     warehouses: liveWarehouses,
+    members: liveMembers,
+    invites: liveInvites,
     source: "supabase"
   };
 }

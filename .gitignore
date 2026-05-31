@@ -10,3 +10,4 @@ pnpm-debug.log*
 next-dev*.log
 *.xlsx
 .vercel
+supabase/.temp/

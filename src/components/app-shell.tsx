@@ -11,6 +11,8 @@ import {
   Warehouse
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { roleLabels } from "@/lib/permissions";
+import type { UserRole } from "@/lib/types";
 
 export type ViewKey = "dashboard" | "materials" | "requests" | "stock" | "ledger" | "settings";
 
@@ -55,12 +57,14 @@ export function AppShell({
   onViewChange,
   authEmail,
   authMessage,
+  authRole,
   children
 }: {
   activeView: ViewKey;
   onViewChange: (view: ViewKey) => void;
   authEmail?: string;
   authMessage?: string;
+  authRole?: UserRole;
   children: ReactNode;
 }) {
   const copy = viewCopy[activeView];
@@ -108,7 +112,7 @@ export function AppShell({
             </label>
             <div className="cloud-status" title={authMessage ?? "Trang thai ket noi cloud"}>
               <span className={authEmail ? "status-dot online" : "status-dot"} />
-              <strong>{authEmail ? "Supabase live" : "Demo Excel"}</strong>
+              <strong>{authRole ? roleLabels[authRole] : authEmail ? "Supabase live" : "Demo Excel"}</strong>
             </div>
             <button className="primary-button" onClick={() => onViewChange("requests")}>
               Tao phieu

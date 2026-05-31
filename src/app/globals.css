@@ -37,7 +37,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -211,6 +212,81 @@ button:disabled {
 .auth-strip small {
   color: var(--muted);
   font-size: 12px;
+}
+
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  color: var(--accent-dark);
+  background: #eaf7f5;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.login-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  background:
+    linear-gradient(135deg, rgba(15, 118, 110, 0.12), transparent 34%),
+    var(--background);
+}
+
+.login-panel {
+  width: min(460px, 100%);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.login-brand {
+  padding: 0 0 20px;
+  color: var(--text);
+}
+
+.login-panel h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.login-panel p {
+  margin: 8px 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.login-panel small {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
+}
+
+.login-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+
+.login-form input,
+.form-grid input,
+.form-grid select,
+.inline-select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
 }
 
 .search-box {
@@ -433,6 +509,38 @@ tr:last-child td {
   border-color: #ffd6d1;
 }
 
+.row-action.approve {
+  color: var(--success);
+  background: var(--success-bg);
+  border-color: #b7ebc6;
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(140px, 1fr));
+  gap: 10px;
+  padding: 14px 16px 16px;
+}
+
+.form-grid.compact-form {
+  grid-template-columns: minmax(220px, 1fr) 180px auto;
+  align-items: center;
+}
+
+.span-2 {
+  grid-column: span 2;
+}
+
+.inline-select {
+  min-width: 170px;
+}
+
 .segmented {
   display: inline-flex;
   padding: 3px;
@@ -585,6 +693,10 @@ tr:last-child td {
   gap: 16px;
 }
 
+.settings-wide {
+  grid-column: 1 / -1;
+}
+
 .simple-list,
 .config-copy {
   display: grid;
@@ -681,9 +793,15 @@ tr:last-child td {
 
   .topbar,
   .topbar-actions,
-  .auth-strip {
+  .auth-strip,
+  .login-form {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .login-form {
+    display: grid;
+    grid-template-columns: 1fr;
   }
 
   .search-box {
@@ -706,6 +824,15 @@ tr:last-child td {
 
   .settings-grid {
     grid-template-columns: 1fr;
+  }
+
+  .form-grid,
+  .form-grid.compact-form {
+    grid-template-columns: 1fr;
+  }
+
+  .span-2 {
+    grid-column: auto;
   }
 
   .table-wrap table {

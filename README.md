@@ -11,6 +11,9 @@ Cloud-ready MVP to replace daily Excel operations for construction warehouse wor
 - Request approval and recent stock document panels.
 - Supabase client wiring with magic-link sign-in.
 - Live Supabase adapter for the `app_wares-house-codex-260531` schema.
+- Auth profile bootstrap: the first signed-in user becomes `admin`; invited users inherit the invited role.
+- Member management for admin, including role assignment.
+- Role-gated live operations for material creation, material requests, stock forms, approvals, and warehouse ledger recording.
 - Supabase hardening migration for the existing database.
 - Production deployment on Vercel.
 
@@ -73,7 +76,5 @@ Recommended import order:
 ## Next Implementation Steps
 
 - Import live Excel data into the existing Supabase schema.
-- Create user profiles and project assignments for construction site and warehouse users.
-- Build create/edit forms for material requests.
-- Build stock in/out confirmation flow.
 - Add print/PDF templates for approved documents.
+- Add project/site assignments once there are multiple active construction sites.

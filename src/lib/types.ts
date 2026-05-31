@@ -1,4 +1,13 @@
-export type UserRole = "admin" | "manager" | "warehouse" | "requester" | "viewer";
+export type UserRole =
+  | "admin"
+  | "commander"
+  | "deputy_commander"
+  | "qs"
+  | "technical"
+  | "warehouse"
+  | "manager"
+  | "requester"
+  | "viewer";
 
 export type FormStatus = "draft" | "pending" | "approved" | "completed" | "cancelled";
 
@@ -88,6 +97,7 @@ export interface Supplier {
 }
 
 export interface Warehouse {
+  id?: string;
   code: string;
   name: string;
   managerCode: string;
@@ -99,4 +109,20 @@ export interface Activity {
   actor: string;
   message: string;
   severity: "info" | "warning" | "success";
+}
+
+export interface MemberProfile {
+  id: string;
+  email?: string;
+  displayName: string;
+  role: UserRole;
+  createdAt: string;
+}
+
+export interface MemberInvite {
+  id: string;
+  email: string;
+  role: UserRole;
+  status: "pending" | "accepted" | "cancelled";
+  createdAt: string;
 }

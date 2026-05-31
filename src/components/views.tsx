@@ -1,18 +1,129 @@
+"use client";
+
+import type { FormEvent } from "react";
+import { useMemo, useState } from "react";
+import type { RolePermissions } from "@/lib/permissions";
+import { assignableRoles, roleLabels } from "@/lib/permissions";
+import type { UserRole } from "@/lib/types";
 import type { WarehouseData } from "@/lib/warehouse-data";
 import { formatNumber, getDirectionLabel, getStatusLabel, joinInventory } from "@/lib/warehouse-metrics";
 
-export function MaterialsView({ data }: { data: WarehouseData }) {
+export interface MaterialInput {
+  code: string;
+  name: string;
+  category: string;
+  unit: string;
+  brand: string;
+  model: string;
+  spec: string;
+  warehouseCode: string;
+  plannedQuantity: number;
+}
+
+export interface RequestInput {
+  title: string;
+  systemName: string;
+  materialCode: string;
+  quantity: number;
+  requiredDate: string;
+}
+
+export interface StockInput {
+  title: string;
+  direction: "in" | "out" | "return";
+  materialCode: string;
+  warehouseCode: string;
+  supplierCode: string;
+  quantity: number;
+  happenedAt: string;
+}
+
+export interface InviteInput {
+  email: string;
+  role: UserRole;
+}
+
+export interface ViewActions {
+  addMaterial: (input: MaterialInput) => Promise<void>;
+  createRequest: (input: RequestInput) => Promise<void>;
+  approveRequest: (id: string) => Promise<void>;
+  createStockForm: (input: StockInput) => Promise<void>;
+  approveStockForm: (id: string) => Promise<void>;
+  recordStockForm: (id: string) => Promise<void>;
+  inviteMember: (input: InviteInput) => Promise<void>;
+  updateMemberRole: (id: string, role: UserRole) => Promise<void>;
+}
+
+export function MaterialsView({
+  data,
+  permissions,
+  actions,
+  busy
+}: {
+  data: WarehouseData;
+  permissions: RolePermissions;
+  actions: ViewActions;
+  busy: boolean;
+}) {
   const inventory = joinInventory(data.materials, data.projectMaterials);
+  const [form, setForm] = useState<MaterialInput>({
+    code: "",
+    name: "",
+    category: "",
+    unit: "",
+    brand: "",
+    model: "",
+    spec: "",
+    warehouseCode: data.warehouses[0]?.code ?? "",
+    plannedQuantity: 0
+  });
+
+  async function submitMaterial(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await actions.addMaterial(form);
+    setForm((current) => ({
+      ...current,
+      code: "",
+      name: "",
+      brand: "",
+      model: "",
+      spec: "",
+      plannedQuantity: 0
+    }));
+  }
 
   return (
     <main className="view-stack">
+      {permissions.canManageMaterials ? (
+        <section className="panel">
+          <div className="panel-header compact">
+            <h2>Them vat tu</h2>
+          </div>
+          <form className="form-grid" onSubmit={submitMaterial}>
+            <input required placeholder="Ma vat tu" value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} />
+            <input required placeholder="Ten vat tu" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+            <input required placeholder="Nhom" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} />
+            <input required placeholder="DVT" value={form.unit} onChange={(event) => setForm({ ...form, unit: event.target.value })} />
+            <input placeholder="Hang" value={form.brand} onChange={(event) => setForm({ ...form, brand: event.target.value })} />
+            <input placeholder="Model" value={form.model} onChange={(event) => setForm({ ...form, model: event.target.value })} />
+            <select value={form.warehouseCode} onChange={(event) => setForm({ ...form, warehouseCode: event.target.value })}>
+              {data.warehouses.map((warehouse) => (
+                <option key={warehouse.code} value={warehouse.code}>{warehouse.code} - {warehouse.name}</option>
+              ))}
+            </select>
+            <input min="0" placeholder="Khoi luong ke hoach" type="number" value={form.plannedQuantity} onChange={(event) => setForm({ ...form, plannedQuantity: Number(event.target.value) })} />
+            <input className="span-2" placeholder="Quy cach" value={form.spec} onChange={(event) => setForm({ ...form, spec: event.target.value })} />
+            <button className="primary-button" disabled={busy} type="submit">Luu vat tu</button>
+          </form>
+        </section>
+      ) : null}
+
       <section className="panel table-panel">
         <div className="panel-header">
           <div>
             <h2>Danh muc vat tu</h2>
-            <p>Tra cuu danh muc tu demo Excel hoac du lieu Supabase sau khi dang nhap.</p>
+            <p>Du lieu live tu Supabase, them moi theo quyen admin/chi huy truong/QS.</p>
           </div>
-          <button className="ghost-button">Import Excel</button>
         </div>
         <div className="table-wrap">
           <table>
@@ -41,7 +152,7 @@ export function MaterialsView({ data }: { data: WarehouseData }) {
                   <td className={summary.bookStock < 0 ? "danger-text" : "success-text"}>
                     {formatNumber(summary.bookStock)}
                   </td>
-                  <td><span className="status approved">Dang dung</span></td>
+                  <td><span className="status approved">{material.active ? "Dang dung" : "Ngung dung"}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -52,16 +163,59 @@ export function MaterialsView({ data }: { data: WarehouseData }) {
   );
 }
 
-export function RequestsView({ data }: { data: WarehouseData }) {
+export function RequestsView({
+  data,
+  permissions,
+  actions,
+  busy
+}: {
+  data: WarehouseData;
+  permissions: RolePermissions;
+  actions: ViewActions;
+  busy: boolean;
+}) {
+  const [form, setForm] = useState<RequestInput>({
+    title: "",
+    systemName: "Phong chay chua chay",
+    materialCode: data.materials[0]?.code ?? "",
+    quantity: 1,
+    requiredDate: new Date().toISOString().slice(0, 10)
+  });
+
+  async function submitRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await actions.createRequest(form);
+    setForm((current) => ({ ...current, title: "", quantity: 1 }));
+  }
+
   return (
     <main className="view-stack">
+      {permissions.canCreateRequests ? (
+        <section className="panel">
+          <div className="panel-header compact">
+            <h2>Lap phieu yeu cau vat tu</h2>
+          </div>
+          <form className="form-grid" onSubmit={submitRequest}>
+            <input required className="span-2" placeholder="Noi dung yeu cau" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
+            <input placeholder="He thong" value={form.systemName} onChange={(event) => setForm({ ...form, systemName: event.target.value })} />
+            <select value={form.materialCode} onChange={(event) => setForm({ ...form, materialCode: event.target.value })}>
+              {data.materials.map((material) => (
+                <option key={material.code} value={material.code}>{material.code} - {material.name}</option>
+              ))}
+            </select>
+            <input required min="0.001" step="0.001" type="number" value={form.quantity} onChange={(event) => setForm({ ...form, quantity: Number(event.target.value) })} />
+            <input required type="date" value={form.requiredDate} onChange={(event) => setForm({ ...form, requiredDate: event.target.value })} />
+            <button className="primary-button" disabled={busy} type="submit">Gui cho duyet</button>
+          </form>
+        </section>
+      ) : null}
+
       <section className="panel table-panel">
         <div className="panel-header">
           <div>
             <h2>Phieu yeu cau vat tu</h2>
-            <p>Trang thai duyet duoc chuan hoa de thay lich su cap nhat trong Excel.</p>
+            <p>Can bo ky thuat/chi huy lap phieu; chi huy truong/pho duyet.</p>
           </div>
-          <button className="primary-button">Lap YCVT</button>
         </div>
         <div className="table-wrap">
           <table>
@@ -73,20 +227,28 @@ export function RequestsView({ data }: { data: WarehouseData }) {
                 <th>Ngay de xuat</th>
                 <th>So dong</th>
                 <th>Trang thai</th>
+                <th>Thao tac</th>
               </tr>
             </thead>
             <tbody>
-              {data.requestForms.map((form) => (
-                <tr key={form.id}>
-                  <td className="code-cell">{form.code}</td>
+              {data.requestForms.map((formRow) => (
+                <tr key={formRow.id}>
+                  <td className="code-cell">{formRow.code}</td>
                   <td>
-                    <div className="material-name">{form.title}</div>
-                    <span className="muted">{form.project}</span>
+                    <div className="material-name">{formRow.title}</div>
+                    <span className="muted">{formRow.project}</span>
                   </td>
-                  <td>{form.requester}</td>
-                  <td>{form.requestedAt}</td>
-                  <td>{form.itemCount}</td>
-                  <td><span className={`status ${form.status}`}>{getStatusLabel(form.status)}</span></td>
+                  <td>{formRow.requester}</td>
+                  <td>{formRow.requestedAt}</td>
+                  <td>{formRow.itemCount}</td>
+                  <td><span className={`status ${formRow.status}`}>{getStatusLabel(formRow.status)}</span></td>
+                  <td>
+                    {permissions.canApproveForms && formRow.status === "pending" ? (
+                      <button className="row-action approve" disabled={busy} onClick={() => actions.approveRequest(formRow.id)}>Duyet</button>
+                    ) : (
+                      <span className="muted">-</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -97,16 +259,75 @@ export function RequestsView({ data }: { data: WarehouseData }) {
   );
 }
 
-export function StockView({ data }: { data: WarehouseData }) {
+export function StockView({
+  data,
+  permissions,
+  actions,
+  busy
+}: {
+  data: WarehouseData;
+  permissions: RolePermissions;
+  actions: ViewActions;
+  busy: boolean;
+}) {
+  const [form, setForm] = useState<StockInput>({
+    title: "",
+    direction: "out",
+    materialCode: data.materials[0]?.code ?? "",
+    warehouseCode: data.warehouses[0]?.code ?? "",
+    supplierCode: data.suppliers[0]?.code ?? "",
+    quantity: 1,
+    happenedAt: new Date().toISOString().slice(0, 10)
+  });
+
+  async function submitStock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await actions.createStockForm(form);
+    setForm((current) => ({ ...current, title: "", quantity: 1 }));
+  }
+
   return (
     <main className="view-stack">
+      {permissions.canCreateStockForms ? (
+        <section className="panel">
+          <div className="panel-header compact">
+            <h2>Tao phieu nhap / xuat</h2>
+          </div>
+          <form className="form-grid" onSubmit={submitStock}>
+            <input required className="span-2" placeholder="Noi dung phieu" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
+            <select value={form.direction} onChange={(event) => setForm({ ...form, direction: event.target.value as StockInput["direction"] })}>
+              <option value="out">Xuat</option>
+              <option value="in">Nhap</option>
+              <option value="return">Nhap tra</option>
+            </select>
+            <select value={form.materialCode} onChange={(event) => setForm({ ...form, materialCode: event.target.value })}>
+              {data.materials.map((material) => (
+                <option key={material.code} value={material.code}>{material.code} - {material.name}</option>
+              ))}
+            </select>
+            <select value={form.warehouseCode} onChange={(event) => setForm({ ...form, warehouseCode: event.target.value })}>
+              {data.warehouses.map((warehouse) => (
+                <option key={warehouse.code} value={warehouse.code}>{warehouse.code} - {warehouse.name}</option>
+              ))}
+            </select>
+            <select value={form.supplierCode} onChange={(event) => setForm({ ...form, supplierCode: event.target.value })}>
+              {data.suppliers.map((supplier) => (
+                <option key={supplier.code} value={supplier.code}>{supplier.code} - {supplier.name}</option>
+              ))}
+            </select>
+            <input required min="0.001" step="0.001" type="number" value={form.quantity} onChange={(event) => setForm({ ...form, quantity: Number(event.target.value) })} />
+            <input required type="date" value={form.happenedAt} onChange={(event) => setForm({ ...form, happenedAt: event.target.value })} />
+            <button className="primary-button" disabled={busy} type="submit">Luu phieu</button>
+          </form>
+        </section>
+      ) : null}
+
       <section className="panel table-panel">
         <div className="panel-header">
           <div>
             <h2>Phieu nhap / xuat</h2>
-            <p>Kho xac nhan so luong thuc te truoc khi ghi vao so kho.</p>
+            <p>Phieu xuat can duyet; thu kho ghi nhan thuc xuat vao so kho.</p>
           </div>
-          <button className="primary-button">Tao phieu NX</button>
         </div>
         <div className="table-wrap">
           <table>
@@ -119,18 +340,28 @@ export function StockView({ data }: { data: WarehouseData }) {
                 <th>Ngay</th>
                 <th>So dong</th>
                 <th>Trang thai</th>
+                <th>Thao tac</th>
               </tr>
             </thead>
             <tbody>
-              {data.stockForms.map((form) => (
-                <tr key={form.id}>
-                  <td className="code-cell">{form.code}</td>
-                  <td>{getDirectionLabel(form.direction)}</td>
-                  <td>{form.title}</td>
-                  <td>{form.supplierCode}</td>
-                  <td>{form.happenedAt}</td>
-                  <td>{form.itemCount}</td>
-                  <td><span className={`status ${form.status}`}>{getStatusLabel(form.status)}</span></td>
+              {data.stockForms.map((formRow) => (
+                <tr key={formRow.id}>
+                  <td className="code-cell">{formRow.code}</td>
+                  <td>{getDirectionLabel(formRow.direction)}</td>
+                  <td>{formRow.title}</td>
+                  <td>{formRow.supplierCode}</td>
+                  <td>{formRow.happenedAt}</td>
+                  <td>{formRow.itemCount}</td>
+                  <td><span className={`status ${formRow.status}`}>{getStatusLabel(formRow.status)}</span></td>
+                  <td className="action-cell">
+                    {permissions.canApproveForms && formRow.status === "pending" ? (
+                      <button className="row-action approve" disabled={busy} onClick={() => actions.approveStockForm(formRow.id)}>Duyet</button>
+                    ) : null}
+                    {permissions.canRecordStock && formRow.status === "approved" ? (
+                      <button className="row-action approve" disabled={busy} onClick={() => actions.recordStockForm(formRow.id)}>Ghi so</button>
+                    ) : null}
+                    {formRow.status !== "pending" && formRow.status !== "approved" ? <span className="muted">-</span> : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -150,7 +381,6 @@ export function LedgerView({ data }: { data: WarehouseData }) {
             <h2>So kho</h2>
             <p>Giao dich nhap xuat bat bien, dung de tinh ton va truy vet sai lech.</p>
           </div>
-          <button className="ghost-button">Xuat so kho</button>
         </div>
         <div className="table-wrap">
           <table>
@@ -185,9 +415,88 @@ export function LedgerView({ data }: { data: WarehouseData }) {
   );
 }
 
-export function SettingsView({ data }: { data: WarehouseData }) {
+export function SettingsView({
+  data,
+  permissions,
+  actions,
+  busy
+}: {
+  data: WarehouseData;
+  permissions: RolePermissions;
+  actions: ViewActions;
+  busy: boolean;
+}) {
+  const [invite, setInvite] = useState<InviteInput>({ email: "", role: "technical" });
+  const pendingInvites = useMemo(() => data.invites.filter((item) => item.status === "pending"), [data.invites]);
+
+  async function submitInvite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await actions.inviteMember(invite);
+    setInvite((current) => ({ ...current, email: "" }));
+  }
+
   return (
     <main className="settings-grid">
+      {permissions.canManageMembers ? (
+        <section className="panel settings-wide">
+          <div className="panel-header compact">
+            <h2>Thanh vien va vai tro</h2>
+          </div>
+          <form className="form-grid compact-form" onSubmit={submitInvite}>
+            <input required type="email" placeholder="email thanh vien moi" value={invite.email} onChange={(event) => setInvite({ ...invite, email: event.target.value })} />
+            <select value={invite.role} onChange={(event) => setInvite({ ...invite, role: event.target.value as UserRole })}>
+              {assignableRoles.map((role) => (
+                <option key={role} value={role}>{roleLabels[role]}</option>
+              ))}
+            </select>
+            <button className="primary-button" disabled={busy} type="submit">Moi thanh vien</button>
+          </form>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Email</th>
+                  <th>Ten</th>
+                  <th>Vai tro</th>
+                  <th>Ngay tao</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.members.map((member) => (
+                  <tr key={member.id}>
+                    <td>{member.email ?? "-"}</td>
+                    <td>{member.displayName}</td>
+                    <td>
+                      <select className="inline-select" value={member.role} onChange={(event) => actions.updateMemberRole(member.id, event.target.value as UserRole)}>
+                        {assignableRoles.map((role) => (
+                          <option key={role} value={role}>{roleLabels[role]}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>{member.createdAt}</td>
+                  </tr>
+                ))}
+                {data.members.length === 0 ? (
+                  <tr>
+                    <td colSpan={4}>Chua co thanh vien. User dang nhap dau tien se la admin.</td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+          {pendingInvites.length > 0 ? (
+            <div className="simple-list">
+              {pendingInvites.map((item) => (
+                <article key={item.id}>
+                  <strong>{item.email}</strong>
+                  <span>Dang cho dang nhap - {roleLabels[item.role]}</span>
+                </article>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className="panel">
         <div className="panel-header compact">
           <h2>Kho</h2>
@@ -216,11 +525,14 @@ export function SettingsView({ data }: { data: WarehouseData }) {
       </section>
       <section className="panel">
         <div className="panel-header compact">
-          <h2>Cloud</h2>
+          <h2>Phan quyen</h2>
         </div>
         <div className="config-copy">
-          <p>Supabase env: <strong>NEXT_PUBLIC_SUPABASE_URL</strong>, <strong>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</strong></p>
-          <p>Deploy target: Vercel. Daily operations should use app data, Excel only for import/export.</p>
+          <p>Admin: tat ca thao tac.</p>
+          <p>Chi huy truong/QS: them vat tu.</p>
+          <p>Can bo ky thuat/chi huy: lap YCVT va phieu xuat.</p>
+          <p>Chi huy truong/pho: duyet YCVT va phieu xuat.</p>
+          <p>Thu kho: ghi nhan thuc xuat vao so kho.</p>
         </div>
       </section>
     </main>
